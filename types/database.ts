@@ -1,5 +1,12 @@
 export type QuoteStatus = "draft" | "sent" | "accepted" | "declined";
 export type FollowUpStatus = "pending" | "sent" | "cancelled" | "failed";
+export type SubscriptionPlan = "trial" | "solo" | "team" | "pro";
+export type SubscriptionStatus =
+  | "trialing"
+  | "active"
+  | "past_due"
+  | "canceled"
+  | "incomplete";
 export type ActivityType =
   | "quote_created"
   | "quote_sent"
@@ -22,6 +29,12 @@ export interface Database {
           phone: string | null;
           follow_ups_enabled: boolean;
           quote_number_seq: number;
+          plan: SubscriptionPlan;
+          subscription_status: SubscriptionStatus;
+          stripe_customer_id: string | null;
+          stripe_subscription_id: string | null;
+          trial_ends_at: string;
+          current_period_end: string | null;
           created_at: string;
           updated_at: string;
         };

@@ -117,6 +117,7 @@ const pricingPlans = [
       "Email support",
     ],
     cta: "Start free trial",
+    ctaHref: "/signup",
     highlighted: false,
   },
   {
@@ -132,6 +133,7 @@ const pricingPlans = [
       "Priority support",
     ],
     cta: "Start free trial",
+    ctaHref: "/signup",
     highlighted: true,
   },
   {
@@ -147,6 +149,7 @@ const pricingPlans = [
       "Dedicated onboarding",
     ],
     cta: "Contact sales",
+    ctaHref: "mailto:sales@example.com?subject=PlumberQuote%20AI%20Pro%20plan",
     highlighted: false,
   },
 ];
@@ -324,7 +327,7 @@ export default function LandingPage() {
                       variant={plan.highlighted ? "default" : "outline"}
                       asChild
                     >
-                      <Link href="/signup">{plan.cta}</Link>
+                      <Link href={plan.ctaHref}>{plan.cta}</Link>
                     </Button>
                   </CardContent>
                 </Card>

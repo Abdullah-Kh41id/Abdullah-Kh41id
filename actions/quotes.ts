@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { getChannel } from "@/lib/channels";
+import { hasActiveAccess } from "@/lib/billing";
 import { findOrCreateCustomer } from "@/lib/customers";
 import { buildTemplateVariables, scheduleFollowUps } from "@/lib/follow-ups";
 import { generateQuoteSummary } from "@/lib/openai";
@@ -168,6 +169,19 @@ export async function createQuoteAction(
     return { error: "You must be signed in" };
   }
 
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("plan, subscription_status, trial_ends_at")
+    .eq("id", user.id)
+    .single();
+
+  if (!profile || !hasActiveAccess(profile)) {
+    return {
+      error:
+        "Your free trial has ended. Upgrade your plan in Settings to keep creating quotes.",
+    };
+  }
+
   const customer = await findOrCreateCustomer(supabase, user.id, {
     name: parsed.data.customerName,
     email: parsed.data.customerEmail,
@@ -225,6 +239,19 @@ export async function sendDraftQuoteAction(quoteId: string) {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { error: "You must be signed in" };
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("plan, subscription_status, trial_ends_at")
+    .eq("id", user.id)
+    .single();
+
+  if (!profile || !hasActiveAccess(profile)) {
+    return {
+      error:
+        "Your free trial has ended. Upgrade your plan in Settings to send quotes.",
+    };
+  }
 
   const { data: quote } = await supabase
     .from("quotes")

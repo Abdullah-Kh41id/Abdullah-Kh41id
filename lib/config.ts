@@ -15,10 +15,7 @@ export const FEATURE_FLAGS = {
   aiVoiceAssistant: false,
   bookingCalendar: false,
   invoiceGeneration: false,
-  paymentCollection: false,
-} as const;
-
-export const PLAN_LIMITS = {
-  free: { quotesPerMonth: 5 },
-  pro: { quotesPerMonth: Infinity },
+  // Stripe subscription billing is implemented — see lib/billing.ts,
+  // lib/stripe.ts, actions/billing.ts, and app/api/webhooks/stripe.
+  paymentCollection: true,
 } as const;

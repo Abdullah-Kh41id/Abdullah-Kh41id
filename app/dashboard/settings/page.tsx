@@ -1,4 +1,5 @@
 import { Topbar } from "@/components/dashboard/topbar";
+import { BillingSection } from "@/components/settings/billing-section";
 import { FollowUpTemplateForm } from "@/components/settings/follow-up-template-form";
 import { GlobalFollowUpsToggle } from "@/components/settings/global-follow-ups-toggle";
 import { ProfileForm } from "@/components/settings/profile-form";
@@ -33,6 +34,16 @@ export default async function SettingsPage() {
         email={profile?.email ?? user.email ?? ""}
       />
       <main className="mx-auto w-full max-w-2xl flex-1 space-y-6 p-4 sm:p-6">
+        <Card id="billing">
+          <CardHeader>
+            <CardTitle className="text-base">Billing</CardTitle>
+            <CardDescription>
+              Manage your plan and payment details. Powered by Stripe.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>{profile && <BillingSection profile={profile} />}</CardContent>
+        </Card>
+
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Business profile</CardTitle>
