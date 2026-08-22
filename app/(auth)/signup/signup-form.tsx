@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState } from "react";
+import { useEffect, useActionState } from "react";
+import Link from "next/link";
 
 import { signUp, type ActionState } from "@/actions/auth";
 import { SubmitButton } from "@/components/submit-button";
@@ -11,6 +12,28 @@ const initialState: ActionState = {};
 
 export function SignupForm() {
   const [state, formAction] = useActionState(signUp, initialState);
+
+  useEffect(() => {
+    if (!state?.success) return;
+    window.location.assign("/dashboard");
+  }, [state]);
+
+  if (state?.needsEmailConfirmation) {
+    return (
+      <div className="rounded-md border border-border bg-accent/40 px-4 py-6 text-center">
+        <p className="font-medium">Check your email</p>
+        <p className="mt-2 text-sm text-muted-foreground">
+          We&apos;ve sent a confirmation link. Open it to activate your account,
+          then log in.
+        </p>
+        <p className="mt-4 text-sm">
+          <Link href="/login" className="font-medium text-primary hover:underline">
+            Back to log in
+          </Link>
+        </p>
+      </div>
+    );
+  }
 
   return (
     <form action={formAction} className="flex flex-col gap-4">
