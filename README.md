@@ -288,6 +288,30 @@ stripe listen --forward-to localhost:3000/api/webhooks/stripe
 It prints a `whsec_...` value — put that in `STRIPE_WEBHOOK_SECRET` for
 local testing.
 
+### 4.3.1 Sign-in error: `Unexpected token '<', "<!DOCTYPE "... is not valid JSON`
+
+This is **not** a random Next.js bug — it means some `fetch()` expected
+JSON from the Auth API (or from a Server Action) and got an HTML page
+instead. The two causes this codebase now guards against:
+
+1. **`NEXT_PUBLIC_SUPABASE_URL` is set to your Vercel/app domain**
+   (confused with `NEXT_PUBLIC_APP_URL`). The Auth client then POSTs to
+   `https://your-app.vercel.app/auth/v1/token`, Next.js returns the HTML
+   document (`<!DOCTYPE html>...`), and the browser tries to parse it as
+   JSON. Fix: set `NEXT_PUBLIC_SUPABASE_URL` to
+   `https://<project-ref>.supabase.co` from Supabase → Project Settings →
+   API. `NEXT_PUBLIC_APP_URL` is only for quote links and Stripe redirects.
+2. **Server Action `redirect()` after login/signup.** The login form uses
+   `useActionState`, which submits via `fetch()`. Calling `redirect()`
+   from that action made the browser follow a 303 to `/dashboard` (HTML)
+   and JSON.parse it. Login/signup now return `{ success: true }` and the
+   client does a full `window.location` navigation instead.
+
+Also confirm: `/auth/callback` is allow-listed in middleware (email
+confirm links used to be redirected to `/login`, dropping the `code`
+query param). If "Confirm email" is enabled in Supabase, signup will
+show "Check your email" rather than jumping to the dashboard.
+
 ### 4.4 Run the app
 
 ```bash
