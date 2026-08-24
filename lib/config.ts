@@ -1,21 +1,19 @@
-/**
- * App-wide constants and feature flags.
- *
- * FEATURE_FLAGS gates Phase 2 functionality that is architected for
- * (see lib/channels/*) but intentionally NOT implemented in the MVP.
- * Flip a flag on once the corresponding channel/provider is built.
- */
-export const APP_NAME = "PlumberQuote AI";
+export const APP_NAME = "ANTISTAGNANT";
+export const APP_TAGLINE = "The operating system for human excellence.";
+export const APP_BELIEF =
+  "The greatest threat to human potential is not failure. It is stagnation.";
 
-export const FOLLOW_UP_SCHEDULE_DAYS = [2, 5, 10] as const;
+export const SESSION_COOKIE = "as_session";
 
-export const FEATURE_FLAGS = {
-  smsFollowUps: false,
-  whatsappFollowUps: false,
-  aiVoiceAssistant: false,
-  bookingCalendar: false,
-  invoiceGeneration: false,
-  // Stripe subscription billing is implemented — see lib/billing.ts,
-  // lib/stripe.ts, actions/billing.ts, and app/api/webhooks/stripe.
-  paymentCollection: true,
-} as const;
+export function isSupabaseConfigured() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() ?? "";
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim() ?? "";
+  if (!url || !key) return false;
+  if (url.includes("your-project")) return false;
+  return url.includes("supabase.co") || url.includes("localhost") || url.includes("127.0.0.1");
+}
+
+export function isOpenAIConfigured() {
+  const key = process.env.OPENAI_API_KEY?.trim() ?? "";
+  return Boolean(key) && !key.includes("your-openai-key");
+}

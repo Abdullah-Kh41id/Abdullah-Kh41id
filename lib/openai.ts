@@ -1,67 +1,70 @@
 import OpenAI from "openai";
 
+import { isOpenAIConfigured } from "@/lib/config";
+
 let client: OpenAI | null = null;
 
 function getClient() {
   if (!client) {
     const apiKey = process.env.OPENAI_API_KEY;
     if (!apiKey) {
-      throw new Error("Missing OPENAI_API_KEY env var");
+      throw new Error("Missing OPENAI_API_KEY");
     }
     client = new OpenAI({ apiKey });
   }
   return client;
 }
 
-export interface GenerateQuoteSummaryInput {
-  jobDescription: string;
-  labourCost: number;
-  materialCost: number;
-}
-
-const SYSTEM_PROMPT = `You are an assistant that writes short, professional quote descriptions for a plumbing business.
-Rewrite the tradesperson's rough job notes into 1-3 clear, professional sentences suitable for a customer-facing quote.
-Rules:
-- Use plain, confident, professional language a plumber would use on an invoice.
-- Do not invent work that wasn't mentioned.
-- Do not mention prices, currency, or costs.
-- Do not use markdown, bullet points, or headings.
-- Keep it concise (roughly 20-60 words).`;
-
-/**
- * Turns rough job notes into a polished, customer-facing quote summary.
- * Falls back to the raw job description if OpenAI is unavailable, so
- * quote creation never fully breaks because of a third-party outage.
- */
-export async function generateQuoteSummary({
-  jobDescription,
-  labourCost,
-  materialCost,
-}: GenerateQuoteSummaryInput): Promise<string> {
-  if (!process.env.OPENAI_API_KEY) {
-    return jobDescription;
-  }
-
+export async function completeJson<T>(input: {
+  system: string;
+  user: string;
+  temperature?: number;
+  maxTokens?: number;
+}): Promise<T | null> {
+  if (!isOpenAIConfigured()) return null;
   try {
     const openai = getClient();
-
     const response = await openai.chat.completions.create({
       model: "gpt-4o-mini",
-      temperature: 0.4,
-      max_tokens: 150,
+      temperature: input.temperature ?? 0.5,
+      max_tokens: input.maxTokens ?? 1200,
+      response_format: { type: "json_object" },
       messages: [
-        { role: "system", content: SYSTEM_PROMPT },
-        {
-          role: "user",
-          content: `Job notes: "${jobDescription}"\nLabour cost: ${labourCost}\nMaterial cost: ${materialCost}\n\nWrite the professional quote summary now.`,
-        },
+        { role: "system", content: input.system },
+        { role: "user", content: input.user },
       ],
     });
-
-    const summary = response.choices[0]?.message?.content?.trim();
-    return summary && summary.length > 0 ? summary : jobDescription;
+    const text = response.choices[0]?.message?.content?.trim();
+    if (!text) return null;
+    return JSON.parse(text) as T;
   } catch (error) {
-    console.error("[openai] generateQuoteSummary failed", error);
-    return jobDescription;
+    console.error("[openai] completeJson failed", error);
+    return null;
+  }
+}
+
+export async function completeText(input: {
+  system: string;
+  user: string;
+  temperature?: number;
+  maxTokens?: number;
+}): Promise<string | null> {
+  if (!isOpenAIConfigured()) return null;
+  try {
+    const openai = getClient();
+    const response = await openai.chat.completions.create({
+      model: "gpt-4o-mini",
+      temperature: input.temperature ?? 0.55,
+      max_tokens: input.maxTokens ?? 700,
+      messages: [
+        { role: "system", content: input.system },
+        { role: "user", content: input.user },
+      ],
+    });
+    const text = response.choices[0]?.message?.content?.trim();
+    return text || null;
+  } catch (error) {
+    console.error("[openai] completeText failed", error);
+    return null;
   }
 }
