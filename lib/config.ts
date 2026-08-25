@@ -5,12 +5,29 @@ export const APP_BELIEF =
 
 export const SESSION_COOKIE = "as_session";
 
+/**
+ * Project URL only (origin). A common misconfig is pasting the REST
+ * endpoint (`https://xxx.supabase.co/rest/v1`) which makes Auth request
+ * `/rest/v1/auth/v1/...` and fail with "Invalid path specified in request URL".
+ */
+export function resolvedSupabaseUrl(raw?: string | null): string | null {
+  const url = raw?.trim();
+  if (!url || url.includes("your-project")) return null;
+  try {
+    const parsed = new URL(url);
+    const local =
+      parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1";
+    if (!local && !parsed.hostname.endsWith(".supabase.co")) return null;
+    return parsed.origin;
+  } catch {
+    return null;
+  }
+}
+
 export function isSupabaseConfigured() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() ?? "";
+  const url = resolvedSupabaseUrl(process.env.NEXT_PUBLIC_SUPABASE_URL);
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim() ?? "";
-  if (!url || !key) return false;
-  if (url.includes("your-project")) return false;
-  return url.includes("supabase.co") || url.includes("localhost") || url.includes("127.0.0.1");
+  return Boolean(url && key);
 }
 
 export function isOpenAIConfigured() {

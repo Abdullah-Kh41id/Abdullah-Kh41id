@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 
-import { SESSION_COOKIE } from "@/lib/config";
+import { SESSION_COOKIE, isSupabaseConfigured, resolvedSupabaseUrl } from "@/lib/config";
 
 const PUBLIC_PATHS = ["/", "/login", "/signup", "/manifesto", "/terms", "/privacy"];
 const PUBLIC_PREFIXES = ["/api/", "/auth/", "/_next", "/favicon"];
@@ -26,21 +26,15 @@ function isServerAction(request: NextRequest) {
   );
 }
 
-function isSupabaseEnvReady() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() ?? "";
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim() ?? "";
-  if (!url || !key || url.includes("your-project")) return false;
-  return url.includes("supabase.co") || url.includes("localhost") || url.includes("127.0.0.1");
-}
-
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
 
   let user: { id: string } | null = null;
 
-  if (isSupabaseEnvReady()) {
+  if (isSupabaseConfigured()) {
+    const supabaseUrl = resolvedSupabaseUrl(process.env.NEXT_PUBLIC_SUPABASE_URL);
     const supabase = createServerClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      supabaseUrl!,
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
       {
         cookies: {
@@ -63,7 +57,9 @@ export async function updateSession(request: NextRequest) {
     } catch (error) {
       console.error("[middleware] supabase.auth.getUser() failed", error);
     }
-  } else {
+  }
+
+  if (!user) {
     const localId = request.cookies.get(SESSION_COOKIE)?.value;
     if (localId) user = { id: localId };
   }

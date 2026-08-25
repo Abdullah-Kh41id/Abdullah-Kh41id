@@ -32,10 +32,11 @@ export async function getSessionUser(): Promise<SessionUser | null> {
     try {
       const supabase = await createClient();
       const { data } = await supabase.auth.getUser();
-      if (!data.user?.email) return null;
-      return { id: data.user.id, email: data.user.email };
+      if (data.user?.email) {
+        return { id: data.user.id, email: data.user.email };
+      }
     } catch {
-      return null;
+      // Fall through to the local expedition session.
     }
   }
 

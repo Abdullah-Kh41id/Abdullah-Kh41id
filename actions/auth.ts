@@ -24,6 +24,24 @@ function getAppOrigin() {
   return (process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000").replace(/\/$/, "");
 }
 
+async function beginLocally(input: {
+  displayName: string;
+  email: string;
+  password: string;
+}): Promise<ActionState> {
+  const existing = await authenticateLocalUser(input);
+  if ("user" in existing) {
+    await setLocalSession(existing.user.id);
+    revalidatePath("/", "layout");
+    return { success: true };
+  }
+  const created = await registerLocalUser(input);
+  if ("error" in created) return { error: created.error };
+  await setLocalSession(created.user.id);
+  revalidatePath("/", "layout");
+  return { success: true };
+}
+
 const signUpSchema = z.object({
   displayName: z.string().min(2, "A name is required"),
   email: z.string().email("Enter a valid email address"),
@@ -44,31 +62,31 @@ export async function signUp(
     return { error: parsed.error.issues[0]?.message ?? "Invalid input" };
   }
 
-  if (!isSupabaseConfigured()) {
-    const result = await registerLocalUser(parsed.data);
-    if ("error" in result) return { error: result.error };
-    await setLocalSession(result.user.id);
-    revalidatePath("/", "layout");
-    return { success: true };
+  if (isSupabaseConfigured()) {
+    try {
+      const supabase = await createClient();
+      const { data, error } = await supabase.auth.signUp({
+        email: parsed.data.email,
+        password: parsed.data.password,
+        options: {
+          data: { display_name: parsed.data.displayName },
+          emailRedirectTo: `${getAppOrigin()}/auth/callback`,
+        },
+      });
+      if (!error && data.session) {
+        revalidatePath("/", "layout");
+        return { success: true };
+      }
+      console.warn(
+        "[auth] Supabase signup did not start a session; continuing locally.",
+        error?.message
+      );
+    } catch (error) {
+      console.warn("[auth] Supabase signup failed; continuing locally.", describeAuthNetworkError(error));
+    }
   }
 
-  try {
-    const supabase = await createClient();
-    const { data, error } = await supabase.auth.signUp({
-      email: parsed.data.email,
-      password: parsed.data.password,
-      options: {
-        data: { display_name: parsed.data.displayName },
-        emailRedirectTo: `${getAppOrigin()}/auth/callback`,
-      },
-    });
-    if (error) return { error: describeAuthNetworkError(error) };
-    revalidatePath("/", "layout");
-    if (!data.session) return { needsEmailConfirmation: true };
-    return { success: true };
-  } catch (error) {
-    return { error: describeAuthNetworkError(error) };
-  }
+  return beginLocally(parsed.data);
 }
 
 const signInSchema = z.object({
@@ -89,39 +107,38 @@ export async function signIn(
     return { error: parsed.error.issues[0]?.message ?? "Invalid input" };
   }
 
-  if (!isSupabaseConfigured()) {
-    const result = await authenticateLocalUser(parsed.data);
-    if ("error" in result) return { error: result.error };
-    await setLocalSession(result.user.id);
-    revalidatePath("/", "layout");
-    return { success: true };
+  if (isSupabaseConfigured()) {
+    try {
+      const supabase = await createClient();
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: parsed.data.email,
+        password: parsed.data.password,
+      });
+      if (!error && data.session) {
+        revalidatePath("/", "layout");
+        return { success: true };
+      }
+    } catch (error) {
+      console.warn("[auth] Supabase sign-in failed; trying local record.", describeAuthNetworkError(error));
+    }
   }
 
-  try {
-    const supabase = await createClient();
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email: parsed.data.email,
-      password: parsed.data.password,
-    });
-    if (error) {
-      const message = describeAuthNetworkError(error);
-      if (message === error.message) return { error: "Incorrect email or password" };
-      return { error: message };
-    }
-    if (!data.session) return { error: "Could not start a session. Please try again." };
-    revalidatePath("/", "layout");
-    return { success: true };
-  } catch (error) {
-    return { error: describeAuthNetworkError(error) };
-  }
+  const local = await authenticateLocalUser(parsed.data);
+  if ("error" in local) return { error: local.error };
+  await setLocalSession(local.user.id);
+  revalidatePath("/", "layout");
+  return { success: true };
 }
 
 export async function signOut() {
+  await clearLocalSession();
   if (isSupabaseConfigured()) {
-    const supabase = await createClient();
-    await supabase.auth.signOut();
-  } else {
-    await clearLocalSession();
+    try {
+      const supabase = await createClient();
+      await supabase.auth.signOut();
+    } catch {
+      // Local session is already cleared.
+    }
   }
   redirect("/");
 }
