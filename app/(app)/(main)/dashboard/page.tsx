@@ -61,7 +61,7 @@ export default async function DashboardPage() {
           <h2 className="mt-2 font-display text-3xl">{todayMission.title}</h2>
           <p className="mt-2 text-sm text-muted-foreground">{todayMission.description}</p>
           <div className="mt-5">
-            <QuestCard quest={todayMission} />
+            <QuestCard key={`${todayMission.id}-${todayMission.status}`} quest={todayMission} />
           </div>
         </section>
         <section className="rounded-xl border border-accent/30 bg-accent/5 p-6">
@@ -89,7 +89,7 @@ export default async function DashboardPage() {
             <h2 className="text-2xl">Challenge of the day</h2>
             {challenge.status === "completed" && <Badge variant="success">Kept</Badge>}
           </div>
-          <QuestCard quest={challenge} />
+          <QuestCard key={`${challenge.id}-${challenge.status}`} quest={challenge} />
         </section>
         <section className="rounded-xl border border-border bg-card p-6">
           <h2 className="text-2xl">Growth insight</h2>

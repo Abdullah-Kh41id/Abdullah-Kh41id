@@ -16,7 +16,8 @@ export function QuestCard({ quest, compact = false }: { quest: Quest; compact?: 
   const [proof, setProof] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
-  const done = quest.status === "completed";
+  const [logged, setLogged] = useState(quest.status === "completed");
+  const done = logged || quest.status === "completed";
 
   function submit() {
     startTransition(async () => {
@@ -25,6 +26,7 @@ export function QuestCard({ quest, compact = false }: { quest: Quest; compact?: 
         setError(result.error);
         return;
       }
+      setLogged(true);
       setOpen(false);
       setProof("");
       router.refresh();

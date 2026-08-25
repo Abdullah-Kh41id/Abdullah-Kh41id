@@ -14,8 +14,14 @@ export async function completeQuestAction(questId: string, proof: string) {
   }
   const result = await completeQuest(user.id, questId, parsed.data);
   if ("error" in result && result.error) return { error: result.error };
+  revalidatePath("/dashboard");
+  revalidatePath("/expeditions");
+  revalidatePath("/profile");
   revalidatePath("/", "layout");
-  return { success: true as const, momentum: "event" in result ? result.event.amount : 0 };
+  return {
+    success: true as const,
+    momentum: "event" in result ? result.event.amount : 0,
+  };
 }
 
 export async function beginExpeditionAction(slug: string) {
