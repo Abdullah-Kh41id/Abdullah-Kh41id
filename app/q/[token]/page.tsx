@@ -12,10 +12,13 @@ import { formatCurrency, formatDate } from "@/lib/utils";
 
 export default async function PublicQuotePage({
   params,
+  searchParams,
 }: {
   params: Promise<{ token: string }>;
+  searchParams: Promise<{ intent?: string }>;
 }) {
   const { token } = await params;
+  const { intent } = await searchParams;
   const supabase = await createClient();
 
   const { data, error } = await supabase.rpc("get_quote_by_token", {
@@ -83,7 +86,11 @@ export default async function PublicQuotePage({
               </div>
             </div>
 
-            <PublicQuoteActions token={token} initialStatus={quote.status} />
+            <PublicQuoteActions
+              token={token}
+              initialStatus={quote.status}
+              intent={intent === "accept" || intent === "decline" ? intent : undefined}
+            />
           </CardContent>
         </Card>
 

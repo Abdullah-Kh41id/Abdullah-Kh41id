@@ -56,7 +56,8 @@ export const emailChannel: NotificationChannel = {
         to: message.to.email,
         replyTo: message.from.email || undefined,
         subject: message.subject,
-        html: toHtml(message.body),
+        html: message.html || toHtml(message.body),
+        text: message.body,
       });
 
       if (error) {
