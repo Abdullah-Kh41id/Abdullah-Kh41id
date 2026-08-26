@@ -7,6 +7,7 @@ import { z } from "zod";
 import { getChannel } from "@/lib/channels";
 import { hasActiveAccess } from "@/lib/billing";
 import { findOrCreateCustomer } from "@/lib/customers";
+import { buildQuoteEmail } from "@/lib/emails/quote-email";
 import { buildTemplateVariables, scheduleFollowUps } from "@/lib/follow-ups";
 import { generateQuoteSummary } from "@/lib/openai";
 import { createClient } from "@/lib/supabase/server";
@@ -95,13 +96,23 @@ async function sendQuoteAndScheduleFollowUps(
       { company_name: profile.company_name }
     );
 
-    const body = `Hi ${vars.customer_name},\n\nHere's your quote (#${vars.quote_number}) from ${vars.company_name} for: ${quote.job_description}.\n\nTotal: ${vars.total_cost}\n\nView, accept or decline your quote here:\n${quoteUrl}\n\nThanks,\n${vars.company_name}`;
+    const { html, text } = buildQuoteEmail({
+      customerFirstName: vars.customer_name,
+      companyName: profile.company_name,
+      quoteNumber: quote.quote_number,
+      jobSummary: quote.ai_summary?.trim() || quote.job_description,
+      labourCost: Number(quote.labour_cost),
+      materialCost: Number(quote.material_cost),
+      totalCost: Number(quote.total_cost),
+      quoteUrl,
+    });
 
     await getChannel("email").send({
       to: { name: customer.customer_name, email: customer.email },
       from: { companyName: profile.company_name, email: profile.email },
       subject: `Your plumbing quote #${quote.quote_number}`,
-      body,
+      body: text,
+      html,
     });
   }
 

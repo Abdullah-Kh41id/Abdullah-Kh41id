@@ -15,7 +15,10 @@ export interface OutboundMessage {
     phone?: string | null;
   };
   subject: string;
+  /** Plain-text body. Used as the email text part and by SMS/WhatsApp later. */
   body: string;
+  /** Optional HTML body for email. When omitted, `body` is converted to simple HTML. */
+  html?: string;
   /** Used for reply-to / branding in the message. */
   from: {
     companyName: string;

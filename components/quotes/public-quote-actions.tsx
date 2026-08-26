@@ -18,13 +18,15 @@ import type { QuoteStatus } from "@/types/database";
 export function PublicQuoteActions({
   token,
   initialStatus,
+  intent,
 }: {
   token: string;
   initialStatus: QuoteStatus;
+  intent?: "accept" | "decline";
 }) {
   const [status, setStatus] = useState<QuoteStatus>(initialStatus);
   const [isPending, startTransition] = useTransition();
-  const [declineOpen, setDeclineOpen] = useState(false);
+  const [declineOpen, setDeclineOpen] = useState(intent === "decline");
   const [error, setError] = useState<string | undefined>();
 
   function respond(response: "accepted" | "declined") {
@@ -42,7 +44,7 @@ export function PublicQuoteActions({
 
   if (status === "accepted") {
     return (
-      <div className="flex flex-col items-center gap-2 rounded-lg bg-success/10 p-6 text-center">
+      <div id="respond" className="flex flex-col items-center gap-2 rounded-lg bg-success/10 p-6 text-center">
         <CheckCircle2 className="size-10 text-success" />
         <p className="text-lg font-semibold">Quote accepted!</p>
         <p className="text-sm text-muted-foreground">
@@ -54,7 +56,7 @@ export function PublicQuoteActions({
 
   if (status === "declined") {
     return (
-      <div className="flex flex-col items-center gap-2 rounded-lg bg-muted p-6 text-center">
+      <div id="respond" className="flex flex-col items-center gap-2 rounded-lg bg-muted p-6 text-center">
         <XCircle className="size-10 text-muted-foreground" />
         <p className="text-lg font-semibold">Quote declined</p>
         <p className="text-sm text-muted-foreground">
@@ -65,13 +67,14 @@ export function PublicQuoteActions({
   }
 
   return (
-    <div className="flex flex-col gap-3">
+    <div id="respond" className="flex flex-col gap-3">
       <div className="flex flex-col gap-3 sm:flex-row">
         <Button
           size="lg"
           className="flex-1 gap-2"
           onClick={() => respond("accepted")}
           disabled={isPending}
+          autoFocus={intent === "accept"}
         >
           {isPending ? <Loader2 className="size-4 animate-spin" /> : <CheckCircle2 className="size-4" />}
           Accept Quote
