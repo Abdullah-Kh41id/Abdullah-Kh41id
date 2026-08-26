@@ -66,7 +66,17 @@ function emptyStore(): AppStore {
 }
 
 let cache: AppStore | null = null;
+let cacheMtime = -1;
 let queue: Promise<unknown> = Promise.resolve();
+
+function enqueue<T>(work: () => Promise<T>): Promise<T> {
+  const run = queue.then(work, work);
+  queue = run.then(
+    () => undefined,
+    () => undefined
+  );
+  return run;
+}
 
 async function ensureFile() {
   await fs.mkdir(path.dirname(STORE_PATH), { recursive: true });
@@ -78,19 +88,23 @@ async function ensureFile() {
 }
 
 async function readStore(): Promise<AppStore> {
-  if (cache) return cache;
   await ensureFile();
   try {
+    const stat = await fs.stat(STORE_PATH);
+    if (cache && stat.mtimeMs === cacheMtime) return cache;
     const raw = await fs.readFile(STORE_PATH, "utf8");
     const parsed = JSON.parse(raw) as AppStore;
     if (!parsed.brotherhoods?.length) {
       cache = emptyStore();
+      cacheMtime = stat.mtimeMs;
       return cache;
     }
     cache = parsed;
+    cacheMtime = stat.mtimeMs;
     return cache;
   } catch {
     cache = emptyStore();
+    cacheMtime = Date.now();
     return cache;
   }
 }
@@ -100,22 +114,27 @@ async function persist(store: AppStore) {
   const temp = `${STORE_PATH}.tmp`;
   await fs.writeFile(temp, JSON.stringify(store, null, 2), "utf8");
   await fs.rename(temp, STORE_PATH);
+  try {
+    cacheMtime = (await fs.stat(STORE_PATH)).mtimeMs;
+  } catch {
+    cacheMtime = Date.now();
+  }
 }
 
 export async function withStore<T>(fn: (store: AppStore) => T | Promise<T>): Promise<T> {
-  let result!: T;
-  queue = queue.then(async () => {
+  return enqueue(async () => {
     const store = await readStore();
-    result = await fn(store);
+    const result = await fn(store);
     await persist(store);
+    return result;
   });
-  await queue;
-  return result;
 }
 
 export async function readOnly<T>(fn: (store: AppStore) => T | Promise<T>): Promise<T> {
-  const store = await readStore();
-  return fn(store);
+  return enqueue(async () => {
+    const store = await readStore();
+    return fn(store);
+  });
 }
 
 export function hashPassword(password: string) {

@@ -190,12 +190,51 @@ function applyStreak(profile: Profile) {
   profile.lastActiveDate = today;
 }
 
+function existingMomentumEvent(store: { momentumEvents: MomentumEvent[] }, quest: Quest): MomentumEvent {
+  const found = store.momentumEvents.find((item) => item.questId === quest.id && item.userId === quest.userId);
+  if (found) return found;
+  return {
+    id: quest.id,
+    userId: quest.userId,
+    questId: quest.id,
+    amount: 0,
+    reason: quest.title,
+    pillar: quest.pillar,
+    createdAt: quest.completedAt ?? new Date().toISOString(),
+  };
+}
+
+export function selectTodayMission(quests: Quest[], challenge: Quest): Quest {
+  const pending = quests.filter((item) => item.status === "pending" && !item.isChallengeOfDay);
+  return pending[0] ?? challenge;
+}
+
+export async function getCommandBoard(userId: string, expeditionId?: string | null) {
+  const challenge = await ensureChallengeOfTheDay(userId);
+  const quests = await listQuests(userId, expeditionId ?? undefined);
+  return {
+    challenge,
+    quests,
+    todayMission: selectTodayMission(quests, challenge),
+  };
+}
+
 export async function completeQuest(userId: string, questId: string, proof: string) {
   return withStore((store) => {
     const quest = store.quests.find((item) => item.id === questId && item.userId === userId);
     const profile = store.profiles.find((item) => item.id === userId);
     if (!quest || !profile) return { error: "Quest not found." as const };
-    if (quest.status === "completed") return { error: "This quest is already complete." as const };
+
+    // Retries from React/Next must not surface a false "already complete" on the first log,
+    // and must not grant Momentum twice.
+    if (quest.status === "completed") {
+      return {
+        quest,
+        profile,
+        event: existingMomentumEvent(store, quest),
+        alreadyComplete: true as const,
+      };
+    }
 
     const now = new Date().toISOString();
     quest.status = "completed";
@@ -232,7 +271,7 @@ export async function completeQuest(userId: string, questId: string, proof: stri
       }
     }
 
-    return { quest, profile, event };
+    return { quest, profile, event, alreadyComplete: false as const };
   });
 }
 

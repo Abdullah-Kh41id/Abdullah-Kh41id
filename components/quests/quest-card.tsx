@@ -1,17 +1,26 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 
-import { completeQuestAction } from "@/actions/expedition";
+import { completeQuestAction, type CompleteQuestSuccess } from "@/actions/expedition";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { KIND_LABEL, PILLAR_LABEL } from "@/lib/domain/momentum";
 import type { Quest } from "@/lib/domain/types";
 import { cn } from "@/lib/utils";
 
-export function QuestCard({ quest, compact = false }: { quest: Quest; compact?: boolean }) {
+export function QuestCard({
+  quest,
+  compact = false,
+  onLogged,
+}: {
+  quest: Quest;
+  compact?: boolean;
+  onLogged?: (result: CompleteQuestSuccess) => void;
+}) {
   const router = useRouter();
+  const inFlight = useRef(false);
   const [open, setOpen] = useState(false);
   const [proof, setProof] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -19,17 +28,36 @@ export function QuestCard({ quest, compact = false }: { quest: Quest; compact?: 
   const [logged, setLogged] = useState(quest.status === "completed");
   const done = logged || quest.status === "completed";
 
+  useEffect(() => {
+    if (quest.status === "completed") setLogged(true);
+  }, [quest.id, quest.status]);
+
+  function finish(result?: CompleteQuestSuccess) {
+    setLogged(true);
+    setOpen(false);
+    setProof("");
+    setError(null);
+    if (result) onLogged?.(result);
+    router.refresh();
+  }
+
   function submit() {
+    if (inFlight.current || pending || done) return;
+    inFlight.current = true;
+    setError(null);
     startTransition(async () => {
       const result = await completeQuestAction(quest.id, proof);
       if (result && "error" in result && result.error) {
+        // A retried first log used to land here. Treat it as success so Command can refresh.
+        if (/already complete/i.test(result.error)) {
+          finish();
+          return;
+        }
+        inFlight.current = false;
         setError(result.error);
         return;
       }
-      setLogged(true);
-      setOpen(false);
-      setProof("");
-      router.refresh();
+      finish(result && "success" in result ? result : undefined);
     });
   }
 
