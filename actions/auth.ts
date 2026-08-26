@@ -4,8 +4,15 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
+import { isSupabaseConfigured } from "@/lib/config";
 import { describeAuthNetworkError } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
+import {
+  authenticateLocalUser,
+  clearLocalSession,
+  registerLocalUser,
+  setLocalSession,
+} from "@/lib/data/session";
 
 export interface ActionState {
   error?: string;
@@ -14,14 +21,29 @@ export interface ActionState {
 }
 
 function getAppOrigin() {
-  return (process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000").replace(
-    /\/$/,
-    ""
-  );
+  return (process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000").replace(/\/$/, "");
+}
+
+async function beginLocally(input: {
+  displayName: string;
+  email: string;
+  password: string;
+}): Promise<ActionState> {
+  const existing = await authenticateLocalUser(input);
+  if ("user" in existing) {
+    await setLocalSession(existing.user.id);
+    revalidatePath("/", "layout");
+    return { success: true };
+  }
+  const created = await registerLocalUser(input);
+  if ("error" in created) return { error: created.error };
+  await setLocalSession(created.user.id);
+  revalidatePath("/", "layout");
+  return { success: true };
 }
 
 const signUpSchema = z.object({
-  companyName: z.string().min(2, "Business name is required"),
+  displayName: z.string().min(2, "A name is required"),
   email: z.string().email("Enter a valid email address"),
   password: z.string().min(8, "Password must be at least 8 characters"),
 });
@@ -31,7 +53,7 @@ export async function signUp(
   formData: FormData
 ): Promise<ActionState> {
   const parsed = signUpSchema.safeParse({
-    companyName: formData.get("companyName"),
+    displayName: formData.get("displayName"),
     email: formData.get("email"),
     password: formData.get("password"),
   });
@@ -40,36 +62,31 @@ export async function signUp(
     return { error: parsed.error.issues[0]?.message ?? "Invalid input" };
   }
 
-  try {
-    const supabase = await createClient();
-
-    const { data, error } = await supabase.auth.signUp({
-      email: parsed.data.email,
-      password: parsed.data.password,
-      options: {
-        data: { company_name: parsed.data.companyName },
-        emailRedirectTo: `${getAppOrigin()}/auth/callback`,
-      },
-    });
-
-    if (error) {
-      return { error: describeAuthNetworkError(error) };
+  if (isSupabaseConfigured()) {
+    try {
+      const supabase = await createClient();
+      const { data, error } = await supabase.auth.signUp({
+        email: parsed.data.email,
+        password: parsed.data.password,
+        options: {
+          data: { display_name: parsed.data.displayName },
+          emailRedirectTo: `${getAppOrigin()}/auth/callback`,
+        },
+      });
+      if (!error && data.session) {
+        revalidatePath("/", "layout");
+        return { success: true };
+      }
+      console.warn(
+        "[auth] Supabase signup did not start a session; continuing locally.",
+        error?.message
+      );
+    } catch (error) {
+      console.warn("[auth] Supabase signup failed; continuing locally.", describeAuthNetworkError(error));
     }
-
-    revalidatePath("/", "layout");
-
-    // Supabase "Confirm email" is on by default: signUp succeeds but no
-    // session is created until the user clicks the email link. Redirecting
-    // to /dashboard in that case (via a Server Action fetch) is what made
-    // the browser try to JSON.parse the HTML login page.
-    if (!data.session) {
-      return { needsEmailConfirmation: true };
-    }
-
-    return { success: true };
-  } catch (error) {
-    return { error: describeAuthNetworkError(error) };
   }
+
+  return beginLocally(parsed.data);
 }
 
 const signInSchema = z.object({
@@ -90,35 +107,38 @@ export async function signIn(
     return { error: parsed.error.issues[0]?.message ?? "Invalid input" };
   }
 
-  try {
-    const supabase = await createClient();
-
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email: parsed.data.email,
-      password: parsed.data.password,
-    });
-
-    if (error) {
-      const message = describeAuthNetworkError(error);
-      if (message === error.message) {
-        return { error: "Incorrect email or password" };
+  if (isSupabaseConfigured()) {
+    try {
+      const supabase = await createClient();
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: parsed.data.email,
+        password: parsed.data.password,
+      });
+      if (!error && data.session) {
+        revalidatePath("/", "layout");
+        return { success: true };
       }
-      return { error: message };
+    } catch (error) {
+      console.warn("[auth] Supabase sign-in failed; trying local record.", describeAuthNetworkError(error));
     }
-
-    if (!data.session) {
-      return { error: "Could not start a session. Please try again." };
-    }
-
-    revalidatePath("/", "layout");
-    return { success: true };
-  } catch (error) {
-    return { error: describeAuthNetworkError(error) };
   }
+
+  const local = await authenticateLocalUser(parsed.data);
+  if ("error" in local) return { error: local.error };
+  await setLocalSession(local.user.id);
+  revalidatePath("/", "layout");
+  return { success: true };
 }
 
 export async function signOut() {
-  const supabase = await createClient();
-  await supabase.auth.signOut();
-  redirect("/login");
+  await clearLocalSession();
+  if (isSupabaseConfigured()) {
+    try {
+      const supabase = await createClient();
+      await supabase.auth.signOut();
+    } catch {
+      // Local session is already cleared.
+    }
+  }
+  redirect("/");
 }

@@ -1,21 +1,36 @@
+export const APP_NAME = "ANTISTAGNANT";
+export const APP_TAGLINE = "The operating system for human excellence.";
+export const APP_BELIEF =
+  "The greatest threat to human potential is not failure. It is stagnation.";
+
+export const SESSION_COOKIE = "as_session";
+
 /**
- * App-wide constants and feature flags.
- *
- * FEATURE_FLAGS gates Phase 2 functionality that is architected for
- * (see lib/channels/*) but intentionally NOT implemented in the MVP.
- * Flip a flag on once the corresponding channel/provider is built.
+ * Project URL only (origin). A common misconfig is pasting the REST
+ * endpoint (`https://xxx.supabase.co/rest/v1`) which makes Auth request
+ * `/rest/v1/auth/v1/...` and fail with "Invalid path specified in request URL".
  */
-export const APP_NAME = "PlumberQuote AI";
+export function resolvedSupabaseUrl(raw?: string | null): string | null {
+  const url = raw?.trim();
+  if (!url || url.includes("your-project")) return null;
+  try {
+    const parsed = new URL(url);
+    const local =
+      parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1";
+    if (!local && !parsed.hostname.endsWith(".supabase.co")) return null;
+    return parsed.origin;
+  } catch {
+    return null;
+  }
+}
 
-export const FOLLOW_UP_SCHEDULE_DAYS = [2, 5, 10] as const;
+export function isSupabaseConfigured() {
+  const url = resolvedSupabaseUrl(process.env.NEXT_PUBLIC_SUPABASE_URL);
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim() ?? "";
+  return Boolean(url && key);
+}
 
-export const FEATURE_FLAGS = {
-  smsFollowUps: false,
-  whatsappFollowUps: false,
-  aiVoiceAssistant: false,
-  bookingCalendar: false,
-  invoiceGeneration: false,
-  // Stripe subscription billing is implemented — see lib/billing.ts,
-  // lib/stripe.ts, actions/billing.ts, and app/api/webhooks/stripe.
-  paymentCollection: true,
-} as const;
+export function isOpenAIConfigured() {
+  const key = process.env.OPENAI_API_KEY?.trim() ?? "";
+  return Boolean(key) && !key.includes("your-openai-key");
+}

@@ -1,20 +1,30 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import { Cormorant_Garamond, Source_Sans_3 } from "next/font/google";
 
 import { Toaster } from "@/components/ui/sonner";
-import { APP_NAME } from "@/lib/config";
+import { APP_NAME, APP_TAGLINE } from "@/lib/config";
 
 import "./globals.css";
 
-const inter = Inter({
-  variable: "--font-inter",
+const cormorant = Cormorant_Garamond({
+  variable: "--font-cormorant",
   subsets: ["latin"],
+  weight: ["500", "600", "700"],
+});
+
+const source = Source_Sans_3({
+  variable: "--font-source",
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
 });
 
 export const metadata: Metadata = {
-  title: `${APP_NAME} — Win More Plumbing Jobs`,
+  title: {
+    default: `${APP_NAME} — ${APP_TAGLINE}`,
+    template: `%s — ${APP_NAME}`,
+  },
   description:
-    "Create professional plumbing quotes in 60 seconds and automatically follow up until customers accept or decline.",
+    "ANTISTAGNANT is a movement and an AI-powered operating system for human excellence. Grow mind, body, and spirit. Refuse stagnation.",
 };
 
 export default function RootLayout({
@@ -23,8 +33,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${inter.variable} antialiased`}>
-      <body className="flex min-h-screen flex-col bg-background text-foreground">
+    <html lang="en" className={`${cormorant.variable} ${source.variable} dark`}>
+      <body className="flex min-h-screen flex-col bg-background font-sans text-foreground">
         {children}
         <Toaster position="top-center" richColors />
       </body>
