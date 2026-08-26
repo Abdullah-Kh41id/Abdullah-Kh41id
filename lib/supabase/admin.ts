@@ -7,9 +7,8 @@ import type { Database } from "@/types/database";
  * Service-role Supabase client. Bypasses RLS entirely.
  *
  * SERVER-ONLY. Never import this into a Client Component or expose the
- * service role key to the browser. Used by:
- *  - the follow-up cron worker (needs to read/write across all users)
- *  - internal maintenance scripts
+ * service role key to the browser. ANTISTAGNANT has no Stripe webhooks
+ * and no follow-up cron — this client is for optional hosted maintenance.
  */
 export function createAdminClient() {
   const { url } = getSupabasePublicConfig();

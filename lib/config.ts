@@ -5,6 +5,10 @@ export const APP_BELIEF =
 
 export const SESSION_COOKIE = "as_session";
 
+export function getAppOrigin() {
+  return (process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000").replace(/\/$/, "");
+}
+
 /**
  * Project URL only (origin). A common misconfig is pasting the REST
  * endpoint (`https://xxx.supabase.co/rest/v1`) which makes Auth request

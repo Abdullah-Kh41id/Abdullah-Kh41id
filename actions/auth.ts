@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
-import { isSupabaseConfigured } from "@/lib/config";
+import { isSupabaseConfigured, getAppOrigin } from "@/lib/config";
 import { describeAuthNetworkError } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -18,10 +18,6 @@ export interface ActionState {
   error?: string;
   success?: boolean;
   needsEmailConfirmation?: boolean;
-}
-
-function getAppOrigin() {
-  return (process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000").replace(/\/$/, "");
 }
 
 async function beginLocally(input: {

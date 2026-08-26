@@ -3,7 +3,16 @@ import { createServerClient, type CookieOptions } from "@supabase/ssr";
 
 import { SESSION_COOKIE, isSupabaseConfigured, resolvedSupabaseUrl } from "@/lib/config";
 
-const PUBLIC_PATHS = ["/", "/login", "/signup", "/manifesto", "/terms", "/privacy"];
+const PUBLIC_PATHS = [
+  "/",
+  "/login",
+  "/signup",
+  "/manifesto",
+  "/terms",
+  "/privacy",
+  "/robots.txt",
+  "/sitemap.xml",
+];
 const PUBLIC_PREFIXES = ["/api/", "/auth/", "/_next", "/favicon"];
 
 function normalizePathname(pathname: string) {
