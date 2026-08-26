@@ -65,8 +65,26 @@ function emptyStore(): AppStore {
   };
 }
 
-let cache: AppStore | null = null;
-let queue: Promise<unknown> = Promise.resolve();
+const globalForStore = globalThis as typeof globalThis & {
+  __antistagnant_cache?: AppStore | null;
+  __antistagnant_queue?: Promise<unknown>;
+};
+
+function getCache() {
+  return globalForStore.__antistagnant_cache ?? null;
+}
+
+function setCache(store: AppStore | null) {
+  globalForStore.__antistagnant_cache = store;
+}
+
+function getQueue() {
+  return globalForStore.__antistagnant_queue ?? Promise.resolve();
+}
+
+function setQueue(next: Promise<unknown>) {
+  globalForStore.__antistagnant_queue = next;
+}
 
 async function ensureFile() {
   await fs.mkdir(path.dirname(STORE_PATH), { recursive: true });
@@ -78,25 +96,30 @@ async function ensureFile() {
 }
 
 async function readStore(): Promise<AppStore> {
-  if (cache) return cache;
+  const cached = getCache();
+  if (cached) return cached;
   await ensureFile();
   try {
     const raw = await fs.readFile(STORE_PATH, "utf8");
     const parsed = JSON.parse(raw) as AppStore;
     if (!parsed.brotherhoods?.length) {
-      cache = emptyStore();
-      return cache;
+      const fresh = emptyStore();
+      setCache(fresh);
+      return fresh;
     }
-    cache = parsed;
-    return cache;
+    parsed.mentorMessages ??= [];
+    parsed.councilSessions ??= [];
+    setCache(parsed);
+    return parsed;
   } catch {
-    cache = emptyStore();
-    return cache;
+    const fresh = emptyStore();
+    setCache(fresh);
+    return fresh;
   }
 }
 
 async function persist(store: AppStore) {
-  cache = store;
+  setCache(store);
   const temp = `${STORE_PATH}.tmp`;
   await fs.writeFile(temp, JSON.stringify(store, null, 2), "utf8");
   await fs.rename(temp, STORE_PATH);
@@ -104,16 +127,18 @@ async function persist(store: AppStore) {
 
 export async function withStore<T>(fn: (store: AppStore) => T | Promise<T>): Promise<T> {
   let result!: T;
-  queue = queue.then(async () => {
+  const queued = getQueue().then(async () => {
     const store = await readStore();
     result = await fn(store);
     await persist(store);
   });
-  await queue;
+  setQueue(queued);
+  await queued;
   return result;
 }
 
 export async function readOnly<T>(fn: (store: AppStore) => T | Promise<T>): Promise<T> {
+  await getQueue();
   const store = await readStore();
   return fn(store);
 }
