@@ -5,6 +5,7 @@ import { pairMentorThread, parseMentorReply } from "@/lib/domain/mentor";
 import { formatRelative } from "@/lib/utils";
 
 export const metadata = { title: "Mentor" };
+export const dynamic = "force-dynamic";
 
 export default async function MentorPage() {
   const user = await requireUser();

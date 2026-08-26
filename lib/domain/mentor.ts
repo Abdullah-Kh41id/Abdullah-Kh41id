@@ -20,7 +20,10 @@ Characteristics:
 
 The user's life is an expedition. Stagnation is the enemy. Transformation is the aim — not productivity theatre.
 
-Respond in plain text with this exact shape:
+When asked for JSON, return ONLY:
+{"counsel":"2-5 short paragraphs","nextAction":"one specific thing they can complete within 24 hours"}
+
+When asked for plain text, use this exact shape:
 
 <2–5 short paragraphs of counsel>
 
@@ -69,7 +72,8 @@ export type MentorReply = {
   nextAction: string;
 };
 
-const NEXT_ACTION_SPLIT = /\n+Next action\.\s*/i;
+const NEXT_ACTION_SPLIT =
+  /\n+(?:Next action\.|Next action:|Your next action(?: is)?[:.]?)\s*/i;
 
 export function formatMentorReply(reply: MentorReply): string {
   return `${reply.counsel.trim()}\n\nNext action. ${reply.nextAction.trim()}`;
@@ -90,7 +94,10 @@ export function parseMentorReply(content: string): MentorReply {
   };
 }
 
-export function coerceMentorReply(raw: string | MentorReply | null | undefined, fallback: MentorReply): MentorReply {
+export function coerceMentorReply(
+  raw: string | Partial<MentorReply> | null | undefined,
+  fallback: MentorReply
+): MentorReply {
   if (!raw) return fallback;
   if (typeof raw === "object") {
     const counsel = raw.counsel?.trim();
@@ -167,7 +174,7 @@ const THEME_PATTERNS: { theme: Theme; pattern: RegExp; weight: number }[] = [
   { theme: "spirit", pattern: /faith|pray|god|soul|character|integrity|honest|guilt/i, weight: 2 },
   { theme: "money", pattern: /money|broke|debt|rent|invoice|paid|salary/i, weight: 2 },
   { theme: "quitting", pattern: /quit|give up|done with|can't keep|cannot keep|burn(ed)? out/i, weight: 3 },
-  { theme: "consumption", pattern: /podcast|youtube|course|consuming|reading instead|researching instead/i, weight: 3 },
+  { theme: "consumption", pattern: /podcast|youtube|course|consum(e|ing)|reading instead|researching instead|call it growth/i, weight: 3 },
   { theme: "permission", pattern: /ready|permission|someday|later|not yet|when i feel/i, weight: 2 },
   { theme: "overwork", pattern: /overwork|hours|hustle|busy|no time|burnt/i, weight: 2 },
 ];
@@ -246,7 +253,7 @@ function counselFor(theme: Theme, name: string, message: string, profile: Mentor
 
   switch (theme) {
     case "fear":
-      return `${name}, fear is information. It usually means the work is real. It is not a verdict and it is not a plan.\n\nYou said: "${difficulty}". Write the fear down. Write the cost of not acting next to it. Then take the smallest public step — a conversation, a message, a session, a page. Do it before the evening story-making begins.\n\nYou do not need to feel ready. You need to keep your word for one hour.${contextLine}`;
+      return `${name}, fear is information. It usually means the work is real. It is not a verdict and it is not a plan.\n\nYou said: "${difficulty}" Write the fear down. Write the cost of not acting next to it. Then take the smallest public step — a conversation, a message, a session, a page. Do it before the evening story-making begins.\n\nYou do not need to feel ready. You need to keep your word for one hour.${contextLine}`;
     case "discipline":
       return `This is not a mystery of motivation. It is a negotiation with comfort.\n\n"${difficulty}" is the negotiation in plain language. Remove the easiest escape for the next ninety minutes. Phone in another room. Timer on. One avoided task, started ugly. When the mind offers a story about later, thank it and continue.\n\nDiscipline is built by kept promises so small they feel almost insulting. Keep one before you redesign your personality.${contextLine}`;
     case "purpose":

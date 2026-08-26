@@ -50,13 +50,16 @@ export async function completeJson<T>(input: {
   if (!isOpenAIConfigured()) return null;
   try {
     const openai = getClient();
+    const system = /json/i.test(input.system)
+      ? input.system
+      : `${input.system}\n\nRespond with a JSON object.`;
     const response = await openai.chat.completions.create({
       model: OPENAI_MODEL,
       temperature: input.temperature ?? 0.5,
       max_tokens: input.maxTokens ?? 1200,
       response_format: { type: "json_object" },
       messages: [
-        { role: "system", content: input.system },
+        { role: "system", content: system },
         { role: "user", content: input.user },
       ],
     });

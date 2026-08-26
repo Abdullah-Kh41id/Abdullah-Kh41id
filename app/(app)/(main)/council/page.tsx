@@ -7,6 +7,7 @@ import { slugForFigureName } from "@/lib/domain/council";
 import { formatRelative } from "@/lib/utils";
 
 export const metadata = { title: "Council of Wisdom" };
+export const dynamic = "force-dynamic";
 
 export default async function CouncilPage() {
   const user = await requireUser();

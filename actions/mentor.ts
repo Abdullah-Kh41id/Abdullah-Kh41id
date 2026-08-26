@@ -11,7 +11,7 @@ import {
   mentorUserContext,
   parseMentorReply,
 } from "@/lib/domain/mentor";
-import { completeText } from "@/lib/openai";
+import { completeJson, completeText } from "@/lib/openai";
 import { requireUser } from "@/lib/data/session";
 import {
   addMentorMessages,
@@ -53,20 +53,33 @@ export async function askMentorAction(message: string) {
   };
 
   const fallback = parseMentorReply(mentorFallback(parsed.data, context));
-  const generated = await completeText({
+  const userPrompt = `Context:\n${mentorUserContext({
+    profileName: profile.displayName,
+    answers: assessment?.answers ?? null,
+    character: assessment?.characterProfile ?? null,
+    recent: previous,
+    currentExpedition: expedition?.title ?? null,
+  })}\n\nThe climber says:\n${parsed.data}`;
+
+  const structured = await completeJson<{ counsel?: string; nextAction?: string }>({
     system: MENTOR_SYSTEM_PROMPT,
-    user: `Context:\n${mentorUserContext({
-      profileName: profile.displayName,
-      answers: assessment?.answers ?? null,
-      character: assessment?.characterProfile ?? null,
-      recent: previous,
-      currentExpedition: expedition?.title ?? null,
-    })}\n\nThe climber says:\n${parsed.data}`,
+    user: `${userPrompt}\n\nReturn JSON with keys counsel and nextAction.`,
     maxTokens: 700,
     temperature: 0.45,
   });
+  const fromJson = coerceMentorReply(structured, fallback);
+  const usedJson = Boolean(structured?.counsel && fromJson.counsel.length >= 40);
 
-  const reply = formatMentorReply(coerceMentorReply(generated, fallback));
+  const generated = usedJson
+    ? null
+    : await completeText({
+        system: MENTOR_SYSTEM_PROMPT,
+        user: userPrompt,
+        maxTokens: 700,
+        temperature: 0.45,
+      });
+
+  const reply = formatMentorReply(usedJson ? fromJson : coerceMentorReply(generated, fallback));
   const now = new Date().toISOString();
   await addMentorMessages(user.id, [
     { role: "user", content: parsed.data, createdAt: now },
