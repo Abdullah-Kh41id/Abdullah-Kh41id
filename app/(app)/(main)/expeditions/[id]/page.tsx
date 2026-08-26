@@ -6,6 +6,8 @@ import { requireUser } from "@/lib/data/session";
 import { getExpedition, listQuests } from "@/lib/data/repository";
 import { PILLAR_LABEL } from "@/lib/domain/momentum";
 
+export const dynamic = "force-dynamic";
+
 export default async function ExpeditionDetailPage({
   params,
 }: {
@@ -40,7 +42,7 @@ export default async function ExpeditionDetailPage({
       </header>
       <section className="grid gap-4">
         {quests.map((quest) => (
-          <QuestCard key={quest.id} quest={quest} />
+          <QuestCard key={`${quest.id}-${quest.status}`} quest={quest} />
         ))}
       </section>
     </div>
