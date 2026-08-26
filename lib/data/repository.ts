@@ -1,3 +1,6 @@
+import { cache } from "react";
+
+import { isSupabaseConfigured } from "@/lib/config";
 import { MOMENTUM_BY_KIND, scoreDeltaForQuest } from "@/lib/domain/momentum";
 import { DAILY_CHALLENGES } from "@/lib/domain/challenges";
 import { getExpeditionTemplate } from "@/lib/domain/expeditions";
@@ -17,11 +20,22 @@ import type {
 import { readOnly, withStore } from "@/lib/data/local-store";
 import { clamp, hashDay, newId, todayISO, yesterdayISO } from "@/lib/utils";
 
+const remoteStore = cache(async () => {
+  if (!isSupabaseConfigured()) return null;
+  const remote = await import("@/lib/data/supabase-repo");
+  if (!(await remote.hasUserSession())) return null;
+  return remote;
+});
+
 export async function getProfile(userId: string) {
+  const remote = await remoteStore();
+  if (remote) return remote.getProfile(userId);
   return readOnly((store) => store.profiles.find((item) => item.id === userId) ?? null);
 }
 
 export async function ensureProfile(user: { id: string; email: string; displayName?: string }) {
+  const remote = await remoteStore();
+  if (remote) return remote.ensureProfile(user);
   return withStore((store) => {
     const existing = store.profiles.find((item) => item.id === user.id);
     if (existing) return existing;
@@ -59,6 +73,8 @@ export async function ensureProfile(user: { id: string; email: string; displayNa
 }
 
 export async function updateProfile(userId: string, patch: Partial<Profile>) {
+  const remote = await remoteStore();
+  if (remote) return remote.updateProfile(userId, patch);
   return withStore((store) => {
     const profile = store.profiles.find((item) => item.id === userId);
     if (!profile) return null;
@@ -68,6 +84,8 @@ export async function updateProfile(userId: string, patch: Partial<Profile>) {
 }
 
 export async function getAssessment(userId: string) {
+  const remote = await remoteStore();
+  if (remote) return remote.getAssessment(userId);
   return readOnly((store) => {
     const list = store.assessments.filter((item) => item.userId === userId);
     return list.sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0] ?? null;
@@ -79,6 +97,8 @@ export async function saveAssessment(input: {
   answers: OnboardingAnswers;
   characterProfile: CharacterProfile;
 }): Promise<Assessment> {
+  const remote = await remoteStore();
+  if (remote) return remote.saveAssessment(input);
   return withStore((store) => {
     const assessment: Assessment = {
       id: newId(),
@@ -93,6 +113,8 @@ export async function saveAssessment(input: {
 }
 
 export async function listExpeditions(userId: string) {
+  const remote = await remoteStore();
+  if (remote) return remote.listExpeditions(userId);
   return readOnly((store) =>
     store.expeditions
       .filter((item) => item.userId === userId)
@@ -101,6 +123,8 @@ export async function listExpeditions(userId: string) {
 }
 
 export async function getExpedition(userId: string, expeditionId: string) {
+  const remote = await remoteStore();
+  if (remote) return remote.getExpedition(userId, expeditionId);
   return readOnly(
     (store) =>
       store.expeditions.find((item) => item.id === expeditionId && item.userId === userId) ?? null
@@ -112,6 +136,8 @@ export async function startExpedition(input: {
   slug: string;
   why?: string;
 }): Promise<Expedition | null> {
+  const remote = await remoteStore();
+  if (remote) return remote.startExpedition(input);
   const template = getExpeditionTemplate(input.slug);
   if (!template) return null;
 
@@ -165,6 +191,8 @@ export async function startExpedition(input: {
 }
 
 export async function listQuests(userId: string, expeditionId?: string) {
+  const remote = await remoteStore();
+  if (remote) return remote.listQuests(userId, expeditionId);
   return readOnly((store) =>
     store.quests
       .filter((item) => item.userId === userId)
@@ -174,6 +202,8 @@ export async function listQuests(userId: string, expeditionId?: string) {
 }
 
 export async function getQuest(userId: string, questId: string) {
+  const remote = await remoteStore();
+  if (remote) return remote.getQuest(userId, questId);
   return readOnly(
     (store) => store.quests.find((item) => item.id === questId && item.userId === userId) ?? null
   );
@@ -191,6 +221,8 @@ function applyStreak(profile: Profile) {
 }
 
 export async function completeQuest(userId: string, questId: string, proof: string) {
+  const remote = await remoteStore();
+  if (remote) return remote.completeQuest(userId, questId, proof);
   return withStore((store) => {
     const quest = store.quests.find((item) => item.id === questId && item.userId === userId);
     const profile = store.profiles.find((item) => item.id === userId);
@@ -237,6 +269,8 @@ export async function completeQuest(userId: string, questId: string, proof: stri
 }
 
 export async function ensureChallengeOfTheDay(userId: string): Promise<Quest> {
+  const remote = await remoteStore();
+  if (remote) return remote.ensureChallengeOfTheDay(userId);
   const today = todayISO();
   return withStore((store) => {
     const existing = store.quests.find(
@@ -266,6 +300,8 @@ export async function ensureChallengeOfTheDay(userId: string): Promise<Quest> {
 }
 
 export async function listMomentum(userId: string, limit = 14) {
+  const remote = await remoteStore();
+  if (remote) return remote.listMomentum(userId, limit);
   return readOnly((store) =>
     store.momentumEvents
       .filter((item) => item.userId === userId)
@@ -275,14 +311,20 @@ export async function listMomentum(userId: string, limit = 14) {
 }
 
 export async function listBrotherhoods(): Promise<Brotherhood[]> {
+  const remote = await remoteStore();
+  if (remote) return remote.listBrotherhoods();
   return readOnly((store) => store.brotherhoods);
 }
 
 export async function getBrotherhood(slug: string) {
+  const remote = await remoteStore();
+  if (remote) return remote.getBrotherhood(slug);
   return readOnly((store) => store.brotherhoods.find((item) => item.slug === slug) ?? null);
 }
 
 export async function getMemberships(userId: string) {
+  const remote = await remoteStore();
+  if (remote) return remote.getMemberships(userId);
   return readOnly((store) => {
     const ids = store.members.filter((item) => item.userId === userId).map((item) => item.brotherhoodId);
     return store.brotherhoods.filter((item) => ids.includes(item.id));
@@ -290,12 +332,16 @@ export async function getMemberships(userId: string) {
 }
 
 export async function isMember(userId: string, brotherhoodId: string) {
+  const remote = await remoteStore();
+  if (remote) return remote.isMember(userId, brotherhoodId);
   return readOnly((store) =>
     store.members.some((item) => item.userId === userId && item.brotherhoodId === brotherhoodId)
   );
 }
 
 export async function joinBrotherhood(userId: string, slug: string) {
+  const remote = await remoteStore();
+  if (remote) return remote.joinBrotherhood(userId, slug);
   return withStore((store) => {
     const brotherhood = store.brotherhoods.find((item) => item.slug === slug);
     if (!brotherhood) return null;
@@ -314,6 +360,8 @@ export async function joinBrotherhood(userId: string, slug: string) {
 }
 
 export async function listPosts(brotherhoodId: string) {
+  const remote = await remoteStore();
+  if (remote) return remote.listPosts(brotherhoodId);
   return readOnly((store) =>
     store.posts
       .filter((item) => item.brotherhoodId === brotherhoodId)
@@ -328,6 +376,8 @@ export async function createPost(input: {
   kind: BrotherhoodPost["kind"];
   content: string;
 }) {
+  const remote = await remoteStore();
+  if (remote) return remote.createPost(input);
   return withStore((store) => {
     const post: BrotherhoodPost = {
       id: newId(),
@@ -344,6 +394,8 @@ export async function createPost(input: {
 }
 
 export async function listMentorMessages(userId: string) {
+  const remote = await remoteStore();
+  if (remote) return remote.listMentorMessages(userId);
   return readOnly((store) =>
     store.mentorMessages
       .filter((item) => item.userId === userId)
@@ -352,6 +404,8 @@ export async function listMentorMessages(userId: string) {
 }
 
 export async function addMentorMessages(userId: string, messages: Omit<MentorMessage, "id" | "userId">[]) {
+  const remote = await remoteStore();
+  if (remote) return remote.addMentorMessages(userId, messages);
   return withStore((store) => {
     const created = messages.map((item) => ({
       ...item,
@@ -364,6 +418,8 @@ export async function addMentorMessages(userId: string, messages: Omit<MentorMes
 }
 
 export async function listCouncilSessions(userId: string) {
+  const remote = await remoteStore();
+  if (remote) return remote.listCouncilSessions(userId);
   return readOnly((store) =>
     store.councilSessions
       .filter((item) => item.userId === userId)
@@ -372,6 +428,8 @@ export async function listCouncilSessions(userId: string) {
 }
 
 export async function addCouncilSession(input: Omit<CouncilSession, "id">) {
+  const remote = await remoteStore();
+  if (remote) return remote.addCouncilSession(input);
   return withStore((store) => {
     const session: CouncilSession = { ...input, id: newId() };
     store.councilSessions.push(session);
@@ -380,6 +438,8 @@ export async function addCouncilSession(input: Omit<CouncilSession, "id">) {
 }
 
 export async function memberCount(brotherhoodId: string) {
+  const remote = await remoteStore();
+  if (remote) return remote.memberCount(brotherhoodId);
   return readOnly(
     (store) => store.members.filter((item) => item.brotherhoodId === brotherhoodId).length
   );
