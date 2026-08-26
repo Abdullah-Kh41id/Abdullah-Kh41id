@@ -1,8 +1,13 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Cormorant_Garamond, Source_Sans_3 } from "next/font/google";
 
 import { Toaster } from "@/components/ui/sonner";
-import { APP_NAME, APP_TAGLINE } from "@/lib/config";
+import {
+  APP_DESCRIPTION,
+  APP_NAME,
+  APP_TAGLINE,
+  siteUrl,
+} from "@/lib/config";
 
 import "./globals.css";
 
@@ -18,13 +23,52 @@ const source = Source_Sans_3({
   weight: ["400", "500", "600", "700"],
 });
 
+export const viewport: Viewport = {
+  themeColor: "#1c1a16",
+  colorScheme: "dark",
+};
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl()),
   title: {
     default: `${APP_NAME} — ${APP_TAGLINE}`,
     template: `%s — ${APP_NAME}`,
   },
-  description:
-    "ANTISTAGNANT is a movement and an AI-powered operating system for human excellence. Grow mind, body, and spirit. Refuse stagnation.",
+  description: APP_DESCRIPTION,
+  applicationName: APP_NAME,
+  keywords: [
+    "ANTISTAGNANT",
+    "human excellence",
+    "self-mastery",
+    "mind body spirit",
+    "expedition",
+    "brotherhood",
+    "character",
+    "operating system for human excellence",
+  ],
+  authors: [{ name: APP_NAME }],
+  creator: APP_NAME,
+  category: "education",
+  openGraph: {
+    type: "website",
+    locale: "en_US",
+    url: "/",
+    siteName: APP_NAME,
+    title: `${APP_NAME} — ${APP_TAGLINE}`,
+    description: APP_DESCRIPTION,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `${APP_NAME} — ${APP_TAGLINE}`,
+    description: APP_DESCRIPTION,
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
+  icons: {
+    icon: [{ url: "/icon.svg", type: "image/svg+xml" }],
+  },
 };
 
 export default function RootLayout({
