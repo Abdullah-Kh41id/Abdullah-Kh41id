@@ -4,7 +4,15 @@ import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { SESSION_COOKIE, isSupabaseConfigured, resolvedSupabaseUrl } from "@/lib/config";
 
 const PUBLIC_PATHS = ["/", "/login", "/signup", "/manifesto", "/terms", "/privacy"];
-const PUBLIC_PREFIXES = ["/api/", "/auth/", "/_next", "/favicon"];
+const PUBLIC_PREFIXES = [
+  "/api/",
+  "/auth/",
+  "/_next",
+  "/favicon",
+  "/icon",
+  "/opengraph-image",
+  "/twitter-image",
+];
 
 function normalizePathname(pathname: string) {
   if (pathname.length > 1 && pathname.endsWith("/")) {
