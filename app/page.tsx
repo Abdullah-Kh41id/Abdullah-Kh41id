@@ -127,13 +127,13 @@ export default function LandingPage() {
         </Reveal>
         <ol className="mt-14 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
           {JOURNEY.map((step, i) => (
-            <Reveal key={step.n} delay={i * 0.06}>
-              <li>
+            <li key={step.n}>
+              <Reveal delay={i * 0.06}>
                 <p className="font-display text-2xl text-accent">{step.n}</p>
                 <h3 className="mt-2 font-sans text-base font-semibold tracking-tight">{step.title}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{step.body}</p>
-              </li>
-            </Reveal>
+              </Reveal>
+            </li>
           ))}
         </ol>
       </section>

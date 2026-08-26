@@ -2,7 +2,6 @@ import { ImageResponse } from "next/og";
 
 import { APP_NAME, APP_TAGLINE } from "@/lib/config";
 
-export const runtime = "edge";
 export const alt = "ANTISTAGNANT — The operating system for human excellence.";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
